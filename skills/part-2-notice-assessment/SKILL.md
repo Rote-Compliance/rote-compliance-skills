@@ -1,8 +1,7 @@
 ---
 name: part-2-notice-assessment
 description: Public-document assessment for substance use disorder (SUD) treatment programs subject to 42 CFR Part 2. Reads only a program's publicly posted "Notice to patients of Federal confidentiality requirements" (the Part 2 notice, which §2.22(c)(3)(i) requires a program with a website to post) and checks it against the enumerated required content of §2.22(b). Produces a coverage map keyed to each required element, each gap cited at both ends, framed as a public-documentation gap a patient or an auditor would find on the face of the posted notice. Self-contained: the regulatory text it checks against is included below.
-argument-hint: Paste or attach the program's publicly posted Part 2 patient notice / notice of privacy practices (and the URL where it is posted) — or point to a legal-page-discovery manifest / skill-router Analysis Plan and let this skill select the notice itself
-allowed-tools: Read, Bash
+license: Apache-2.0
 ---
 
 # 42 CFR Part 2 — Patient Notice Assessment (§2.22)
@@ -47,25 +46,26 @@ mishandles records or violates Part 2 in practice.
 - **The no-notice case is itself a finding.** If a program operates a website that describes its
   services but no Part 2 notice is posted or linked, that is a citable §2.22(c)(3)(i) gap — state
   it as the primary finding and stop there; you cannot assess content that is not published.
-- **Check applicability before content.** §2.22 binds a **part 2 program** (a §2.11 federally
-  assisted entity holding itself out as providing SUD diagnosis, treatment, or referral), not a
-  Business Associate, QSO, or non-clinical wellness / peer-support platform. If the subject is not a
-  part 2 program, the §2.22(b) checklist does not apply to it — report that determination as the
-  finding rather than scoring C1–C15. See the applicability gate in the pipeline.
+- **Check applicability before content.** §2.22 binds a **part 2 program** (a federally assisted
+  program that holds itself out as providing, and provides, SUD diagnosis, treatment, or referral
+  for treatment), not a Business Associate, QSO, or non-clinical wellness / peer-support platform.
+  If the subject is clearly not a part 2 program, the §2.22(b) checklist does not apply to it —
+  report that determination as the finding rather than scoring C1–C15. See the applicability gate
+  in the pipeline.
 - **A generic HIPAA NPP is not automatically a Part 2 notice.** Many programs post a standard HIPAA
   Notice of Privacy Practices. A HIPAA NPP satisfies §2.22 **only** to the extent it contains the
   Part 2-specific elements (the single-consent statement, the legal-proceedings statement, the
   redisclosure separate statement, the §2.24 intermediary-list right, the §2.25 accounting framed
   to Part 2, the §2.26 restriction right). Check for those specifically; do not credit a HIPAA NPP
   with Part 2 coverage it does not contain.
-- **Self-contained for the checklist and regulatory text; live for the notice itself.** The
+- **Self-contained for the checklist and regulatory text; verbatim for the notice itself.** The
   element checklist and the regulatory text this assessment checks against are inlined below — do
-  not retrieve them externally. The notice under assessment, however, is a live public document:
-  if given a URL rather than pasted text, retrieve it verbatim using the curl + HTML→text
-  extraction mechanism in Step 1. **A summarized fetch is not a sufficient basis for an `absent` or
-  `insufficient information` classification** — a summarizing fetch can silently drop the exact
-  clause that would change the result. If you are not confident a page's text is verbatim, re-fetch
-  it via the required mechanism before finalizing any coverage value drawn from it.
+  not retrieve them externally. The notice under assessment must be worked from its **full verbatim
+  text** (see Step 1 for the accepted ways to obtain it). **A summarized fetch is not a sufficient
+  basis for an `absent` or `insufficient information` classification** — a summarizing fetch can
+  silently drop the exact clause that would change the result. If you are not confident the text
+  you have is verbatim and complete, say so and ask the user for the full text rather than
+  finalizing coverage values drawn from it.
 - **Legible enough to verify.** A skeptic must be able to confirm each gap from the posted notice
   itself. Quote verbatim; cite the §2.22(b) subparagraph.
 - **Enforcement-relevant only.** Findings must be real notice deficiencies a program would have to
@@ -75,50 +75,61 @@ mishandles records or violates Part 2 in practice.
 ## Pipeline (reduce over the required-element checklist)
 
 ### 0. Applicability gate *(run this first)*
-Before assessing notice content, determine whether the subject is even bound by §2.22. The
-patient-notice duty falls on a **part 2 program** — a §2.11 entity that is federally assisted and
-holds itself out as providing SUD diagnosis, treatment, or referral for treatment. It does **not**
-fall on a Business Associate, a Qualified Service Organization, a peer-support / wellness platform, or
-any vendor that merely processes Part 2 data on a program's behalf; for those, the §2.22 notice duty
-sits with the program / covered entity they serve. If the subject is not a part 2 program, **report
-the applicability determination as the finding and stop** — do not run C1–C15 against an entity §2.22
-does not bind. (Assess instead, in plain terms, whether the policy correctly states the entity's
-actual Part 2 posture: BA consent flow-through, redisclosure limits, breach notification to the
-covered entity.) Mis-scoping the checklist onto a non-program is the most likely error this skill can
-make; the gate exists to prevent it.
+Before assessing notice content, determine whether the subject is bound by §2.22. The
+patient-notice duty falls on a **part 2 program**: a "program" under §2.11 (a person, or an
+identified unit or staff of a general medical facility, that holds itself out as providing, and
+provides, SUD diagnosis, treatment, or referral for treatment) that is **federally assisted** under
+§2.12(b). Federal assistance is broad — Medicare participation, authorization to conduct
+maintenance treatment or withdrawal management, DEA registration to dispense a controlled substance
+used in SUD treatment, any federal financial assistance, or federal tax-exempt status all qualify —
+so nearly every SUD treatment provider meets it, but it is rarely provable from public pages alone.
 
-### 1. Locate
-**If a `legal-page-manifest.md`/`.json` (from `legal-page-discovery`) and/or a `skill-router`
-Analysis Plan is available for this program, start there.** Use the document it identifies as the
-Part 2 notice — selected on entity-match and content-classification grounds, not by nav label (a
-page labeled "HIPAA" or "Privacy" is not necessarily the right one; check the manifest's mismatch
-flags). Otherwise, identify the document that functions as the program's Part 2 patient notice from
-what the operator provided — a posted "Notice to patients of Federal confidentiality requirements,"
-a notice of privacy practices that addresses SUD records, or the absence of either.
+Reach one of three determinations and record it in `applicability.determination`:
+- **`part2_program`** — public materials show the entity holds itself out as providing SUD
+  diagnosis, treatment, or referral, *and* show a §2.12(b) basis (e.g. an OTP, buprenorphine
+  prescribing under DEA registration, Medicare participation, nonprofit status). Proceed.
+- **`presumed_part2_program`** — the entity holds itself out as providing SUD diagnosis, treatment,
+  or referral, but no federal-assistance basis is visible. **Proceed with the full assessment**, and
+  state in `applicability.basis` that federal assistance is presumed (it is near-universal for SUD
+  providers) but was not confirmed from public materials.
+- **`not_part2_program`** — the entity does not itself provide SUD diagnosis, treatment, or
+  referral: a Business Associate, a Qualified Service Organization, a peer-support / wellness
+  platform, or a vendor that processes Part 2 records on a program's behalf. For these, the §2.22
+  notice duty sits with the program or covered entity they serve. **Report the determination as the
+  finding and stop** — do not run C1–C15. (You may note, in plain terms, whether the entity's policy
+  correctly describes its own Part 2 posture: consent flow-through, redisclosure limits, breach
+  notification to the program.)
 
-If the located document is a URL rather than pasted text, retrieve its verbatim text before
-proceeding to Step 2:
+Do not stop merely because federal assistance cannot be proven; that is what
+`presumed_part2_program` is for. Stop only when the entity is clearly not a program. Mis-scoping
+the checklist onto a non-program is a likely error; so is refusing to assess a real program.
 
-```bash
-curl -sL -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36" "<URL>" -o /tmp/page.html
+### 1. Locate and obtain the verbatim text
+Identify the document that functions as the program's Part 2 patient notice: a posted "Notice to
+patients of Federal confidentiality requirements," a notice of privacy practices that addresses SUD
+records, or the absence of either. Select it by what it says and whose notice it is, not by its
+navigation label — a page labeled "HIPAA" or "Privacy" may be a website privacy policy, or another
+entity's notice. If a document inventory (for example, a list of the site's legal pages) was
+provided, use it to find the candidate, then confirm by reading the text.
 
-python3 - <<'PYEOF' > /tmp/page.txt
-import re, html
-with open('/tmp/page.html') as f:
-    s = f.read()
-s = re.sub(r'(?is)<(script|style|noscript|svg|path)\b.*?</\1>', '', s)
-s = re.sub(r'(?i)<(br|/p|/div|/li|/h[1-6]|/tr|/td|/section|/article|/header|/footer|/nav)\b[^>]*>', '\n', s)
-s = re.sub(r'(?s)<[^>]+>', '', s)
-s = html.unescape(s)
-lines = [l.strip() for l in s.splitlines()]
-lines = [l for l in lines if l]
-print('\n'.join(lines))
-PYEOF
-```
+Obtain the notice's full verbatim text, in this order of preference:
+1. **Pasted text or an uploaded file (HTML, PDF, or text).** Preferred. Read uploaded files
+   directly; many notices are posted only as PDFs.
+2. **A URL, fetched as raw content** — if you have a shell and network access, download the page
+   (or PDF) and convert it to plain text locally, keeping every sentence. For HTML, strip
+   scripts, styles, and markup but no prose; for PDF, extract the text layer. Work in a temporary
+   directory, not a fixed path.
+3. **A URL, fetched with a web-reading tool.** Acceptable for locating the notice and for
+   `present` / `partial` findings you can quote. Because such tools may summarize, any element you
+   would mark `absent` or `insufficient information` from this text must instead be marked
+   `insufficient information — needs verbatim re-verification` until you have the verbatim text
+   from route 1 or 2.
 
-Then `Read /tmp/page.txt` and work from that text from Step 2 onward. Record where the notice was
-found (URL or title). If no such document is posted or provided, record the §2.22(c)(3)(i) finding
-and stop.
+If a page renders its text with JavaScript and no route yields the notice body, ask the user to
+paste or upload it; do not assess from a partial capture.
+
+Record where the notice was found (URL or title) and how the text was obtained. If no notice is
+posted or provided, record the §2.22(c)(3)(i) finding and stop.
 
 ### 2. Map *(the control point)*
 For each required element in the §2.22(b) checklist below, find the language in the notice that is
@@ -133,12 +144,19 @@ For each element assign one coverage value:
 - **absent** — the notice does not contain the element at all.
 - **insufficient information** — coverage cannot be determined from the text provided (e.g. the
   notice points to a separate document not supplied).
+- **not applicable** — the element is conditional and its condition does not apply. Only C8
+  (applies if the program discloses records under TPO consent to a program, covered entity, or
+  business associate) and C9 (applies if the program fundraises) are conditional. Use `not
+  applicable` only when the notice or public materials show the condition is not met (e.g. the
+  notice states the program does not fundraise). If it is unknown whether the program fundraises,
+  C9 is `insufficient information`, not `absent`. Almost every program discloses for TPO under
+  consent, so treat C8 as applicable unless the materials clearly show otherwise.
 - **insufficient information — needs verbatim re-verification** — the text you have for this part
-  of the notice may not be verbatim (e.g. it came from a summarizing fetch, or you're not confident
-  Step 1's retrieval captured the full page). Use this value, not `absent` or `insufficient
-  information`, until the notice has been (re-)retrieved via the Step 1 curl mechanism. **`absent`
-  and `insufficient information` are final values** — assign them only once you have verbatim full
-  text and the element's status is confirmed against it.
+  of the notice may not be verbatim (e.g. it came from a summarizing web-reading tool, or you're not
+  confident the capture is complete). Use this value, not `absent` or `insufficient information`,
+  until you have the verbatim text by a Step 1 route 1 or 2. **`absent` and `insufficient
+  information` are final values** — assign them only once you have verbatim full text and the
+  element's status is confirmed against it.
 
 ### 4. Check adequacy *(does the present language meet the element's substance)*
 For elements marked present or partial, verify the substance, not just the topic:
@@ -158,14 +176,15 @@ For elements marked present or partial, verify the substance, not just the topic
   statements must each be present in substance.
 
 ### 5. Report *(the artifact)*
-Before reporting, confirm no element remains marked `insufficient information — needs verbatim
-re-verification` — resolve each via the Step 1 retrieval mechanism first. Produce a coverage map
+Before reporting, try to resolve every element marked `insufficient information — needs verbatim
+re-verification` by obtaining the verbatim text (Step 1, route 1 or 2). If you cannot, report it
+with that value and tell the user which elements need the full text. Produce a coverage map
 keyed to the §2.22(b) element list plus the §2.22(a) admission communication and §2.22(c)
 provision/posting requirements. The output is a **map of element coverage, not a single score.**
 For each gap, cite the notice language (or note its absence) at one end and the §2.22(b)
-requirement at the other. Close with a completeness read: posted or not, how many required elements
-are present/partial/absent, and which omissions are the Part 2-specific ones that a generic HIPAA
-NPP would miss.
+requirement at the other. Close with a completeness read: posted or not, how many elements fall in
+each coverage value (the counts must add up to the number of elements assessed), and which
+omissions are the Part 2-specific ones that a generic HIPAA NPP would miss.
 
 ## Required-element checklist (the spine — assess the notice against each)
 
@@ -179,7 +198,11 @@ NPP would miss.
   primary finding.)*
 
 **Content of the notice — §2.22(b)(1)**
-- **C1 — Header (b)(1)(i).** The required prominent header statement.
+- **C1 — Header (b)(1)(i).** The required header statement, displayed as a header or otherwise
+  prominently: the "Notice of Privacy Practices of [Name of Part 2 Program]" title, the three "This
+  notice describes" items, and the right-to-a-copy / contact line (full text in the Regulatory
+  Reference). Wording close to the HIPAA §164.520 header ("This notice describes how medical
+  information about you may be used and disclosed…") but missing the Part 2 items is `partial`.
 - **C2 — Uses and disclosures permitted without consent (b)(1)(ii)(A)–(C).** A description of each
   purpose for which the program may use or disclose records without written consent, reflecting any
   more stringent applicable law, in sufficient detail.
@@ -202,6 +225,10 @@ NPP would miss.
   (C) accounting of disclosures (§2.25 / §164.528); (D) list of intermediary disclosures (§2.24);
   (E) obtain a paper/electronic copy of the notice; (F) discuss the notice with a designated contact;
   (G) elect not to receive fundraising communications.
+  *Note on (C):* HHS has deferred the compliance date for the §2.25 accounting-of-disclosures
+  requirement until the matching HIPAA Privacy Rule accounting provision is revised. Still assess
+  whether the notice states the right, but say in the reasoning that the underlying §2.25 duty is
+  not yet enforceable, and do not present a C10(C) gap as the headline finding.
 - **C11 — Program duties (b)(1)(v)(A)–(C).** Required-by-law duty statement, abide-by-terms
   statement, and the reserve-right-to-change statement with how revisions are provided.
 - **C12 — Complaints (b)(1)(vi).** Statement of the right to complain to the program and to the
@@ -215,6 +242,7 @@ NPP would miss.
 
 | Element | Satisfied when the notice contains | Anchor |
 |---|---|---|
+| C1 Header | The Part 2 header statement (title, three "describes" items, copy/contact line), prominently displayed | §2.22(b)(1)(i) |
 | C4 Single consent | An affirmative statement that one consent can cover all future TPO | §2.22(b)(1)(ii)(E) |
 | C6 Revocation | A statement the patient may revoke, referencing §§2.31/2.35 | §2.22(b)(1)(ii)(G) |
 | C7 Legal proceedings | All three sub-statements present | §2.22(b)(1)(ii)(H) |
@@ -240,9 +268,11 @@ The output is a map of element coverage, not a score.
   "notice_located": true,
   "notice_source": "string — URL or title where the notice was found, or 'none found'",
   "assessment_date": "string — ISO date",
+  "notice_text_obtained_by": "pasted | uploaded file | raw fetch | web-reading tool | n/a",
   "applicability": {
+    "determination": "part2_program | presumed_part2_program | not_part2_program",
     "is_part2_program": true,
-    "basis": "string — why the subject is or is not a §2.11 part 2 program",
+    "basis": "string — why the subject is or is not a part 2 program (§2.11 program + §2.12(b) federal assistance); say if federal assistance is presumed rather than shown",
     "section_2_22_applies_directly": true,
     "where_the_duty_sits": "string — if not a program, where the §2.22 notice duty actually sits (program / covered entity)"
   },
@@ -252,7 +282,7 @@ The output is a map of element coverage, not a score.
       "element_id": "string — e.g. C4",
       "element": "string — the required element, plain language",
       "anchor": "string — §2.22 subparagraph (and any cross-reference)",
-      "coverage": "present | partial | absent | insufficient information | insufficient information — needs verbatim re-verification",
+      "coverage": "present | partial | absent | not applicable | insufficient information | insufficient information — needs verbatim re-verification",
       "notice_language": "string — verbatim quote from the notice that addresses the element, or null if absent",
       "requirement": "string — what §2.22(b) requires the notice to contain",
       "reasoning": "string — why the language does or does not satisfy the element, in notice-content terms",
@@ -261,9 +291,13 @@ The output is a map of element coverage, not a score.
   ],
   "completeness_summary": {
     "posted": "yes | no",
+    "elements_assessed": 0,
     "elements_present": 0,
     "elements_partial": 0,
     "elements_absent": 0,
+    "elements_not_applicable": 0,
+    "elements_insufficient_information": 0,
+    "elements_needing_verbatim_reverification": 0,
     "part2_specific_omissions": ["string — element ids among C4, C7, C8, C10(C), C10(D) that are partial/absent"],
     "headline": "string — one or two sentences: is a notice posted, and where is the gap",
     "professional_review_note": "This is an automated notice-content gap-check, not a compliance determination. Whether a gap is material enough to act on, and any remediation or outreach, is a decision for a compliance professional."
@@ -338,9 +372,9 @@ inside the public record.
 
 # Regulatory Reference
 
-Verbatim text of the provisions this assessment checks against, from 42 CFR Part 2 (2024 final
-rule; program compliance date February 16, 2026). Check the posted notice against this text
-directly; do not retrieve it elsewhere.
+Verbatim text of the provisions this assessment checks against, from 42 CFR Part 2 as amended by
+the 2024 final rule (published February 16, 2024; compliance date February 16, 2026), taken from the eCFR. Check
+the posted notice against this text directly; do not retrieve it elsewhere.
 
 ## § 2.22 — Notice to patients of Federal confidentiality requirements
 
@@ -357,6 +391,15 @@ duties and privacy practices, as specified in this paragraph (b).
 
 (i) **Header.** The notice must contain the following statement as a header or otherwise prominently
 displayed.
+
+> Notice of Privacy Practices of [Name of Part 2 Program]
+> This notice describes:
+> • HOW HEALTH INFORMATION ABOUT YOU MAY BE USED AND DISCLOSED
+> • YOUR RIGHTS WITH RESPECT TO YOUR HEALTH INFORMATION
+> • HOW TO FILE A COMPLAINT CONCERNING A VIOLATION OF THE PRIVACY OR SECURITY OF YOUR HEALTH
+> INFORMATION, OR OF YOUR RIGHTS CONCERNING YOUR INFORMATION
+> YOU HAVE A RIGHT TO A COPY OF THIS NOTICE (IN PAPER OR ELECTRONIC FORM) AND TO DISCUSS IT WITH
+> [ENTER NAME OR TITLE] AT [PHONE AND EMAIL] IF YOU HAVE ANY QUESTIONS.
 
 (ii) **Uses and disclosures.** The notice must contain:
 (A) A description of each of the purposes for which the part 2 program is permitted or required by
@@ -480,54 +523,127 @@ paper copy of the notice from a part 2 program upon request.
 
 ## Cross-referenced patient-rights provisions
 
-**§ 2.24 — List of disclosures by an intermediary.** Upon request, an intermediary must provide to
-patients who have consented to the disclosure of their records using a general designation, pursuant
-to § 2.31(a)(4)(ii)(B), a list of persons to which their records have been disclosed pursuant to the
-general designation. (a) Patient requests must be made in writing and are limited to disclosures
-made within the past 3 years. (b) The entity that serves as an intermediary must respond within 30
-days and provide, for each disclosure, the name(s) of the entity(ies) to which the disclosure was
-made, the date of the disclosure, and a brief description of the patient identifying information
+**§ 2.24 — Requirements for intermediaries.** Upon request, an intermediary must provide to patients
+who have consented to the disclosure of their records using a general designation, pursuant to
+§ 2.31(a)(4)(ii)(B), a list of persons to which their records have been disclosed pursuant to the
+general designation.
+(a) Under this section, patient requests:
+(1) Must be made in writing; and
+(2) Are limited to disclosures made within the past 3 years.
+(b) Under this section, the entity named on the consent form that discloses information pursuant to
+a patient's general designation (the entity that serves as an intermediary) must:
+(1) Respond in 30 or fewer days of receipt of the written request; and
+(2) Provide, for each disclosure, the name(s) of the entity(ies) to which the disclosure was made,
+the date of the disclosure, and a brief description of the patient identifying information
 disclosed.
 
-**§ 2.25 — Accounting of disclosures.** (a) A part 2 program must provide to a patient, upon request,
-an accounting of all disclosures made with consent under § 2.31 in the 3 years prior to the request
-(or a shorter period chosen by the patient); the accounting must meet the requirements of 45 CFR
-164.528(a)(2) and (b) through (d). (b) For disclosures for treatment, payment, and health care
-operations, an accounting is required only where such disclosures are made through an electronic
-health record, for the 3 years prior to the request.
+**§ 2.25 — Accounting of disclosures.**
+(a) General rule. Subject to the limitations in paragraph (b) of this section, a part 2 program must
+provide to a patient, upon request, an accounting of all disclosures made with consent under § 2.31
+in the 3 years prior to the date of the request (or a shorter time period chosen by the patient).
+The accounting of disclosures must meet the requirements of 45 CFR 164.528(a)(2) and (b) through
+(d).
+(b) Accounting of disclosures for treatment, payment, and health care operations.
+(1) A part 2 program must provide a patient with an accounting of disclosures of records for
+treatment, payment, and health care operations only where such disclosures are made through an
+electronic health record.
+(2) A patient has a right to receive an accounting of disclosures described in paragraph (b)(1) of
+this section during only the 3 years prior to the date on which the accounting is requested.
 
-**§ 2.26 — Right to request restrictions.** (a)(1) A part 2 program must permit a patient to request
-that the program restrict uses or disclosures of records to carry out treatment, payment, or health
-care operations, including where the patient has signed written consent. (2) Except as provided in
-(a)(6), the program is not required to agree. (6) The program must agree to restrict disclosure to a
-health plan if the disclosure is for payment or health care operations (not otherwise required by
-law) and the record pertains solely to a health care item or service for which the patient (or
-another person on the patient's behalf, other than the health plan) has paid the program in full.
+*(HHS has deferred the compliance date for § 2.25 until the corresponding HIPAA Privacy Rule
+accounting provision is revised. See the note under C10.)*
+
+**§ 2.26 — Right to request privacy protection for records.**
+(a)(1) A part 2 program must permit a patient to request that the part 2 program restrict uses or
+disclosures of records about the patient to carry out treatment, payment, or health care
+operations, including when the patient has signed written consent for such disclosures.
+(2) Except as provided in paragraph (a)(6) of this section, a part 2 program is not required to
+agree to a restriction.
+(3) A part 2 program that agrees to a restriction under paragraph (a)(1) of this section may not use
+or disclose records in violation of such restriction, except that, if the patient who requested the
+restriction is in need of emergency treatment and the restricted record is needed to provide the
+emergency treatment, the part 2 program may use the restricted record, or may disclose information
+derived from the record to a health care provider, to provide such treatment to the patient.
+(4) If information from a restricted record is disclosed to a health care provider for emergency
+treatment under paragraph (a)(3) of this section, the part 2 program must request that such health
+care provider not further use or disclose the information.
+(5) A restriction agreed to by a part 2 program under paragraph (a) of this section is not effective
+under this subpart to prevent uses or disclosures required by law or permitted by this part for
+purposes other than treatment, payment, and health care operations.
+(6) A part 2 program must agree to the request of a patient to restrict disclosure of records about
+the patient to a health plan if:
+(i) The disclosure is for the purpose of carrying out payment or health care operations and is not
+otherwise required by law; and
+(ii) The record pertains solely to a health care item or service for which the patient, or person
+other than the health plan on behalf of the patient, has paid the part 2 program in full.
+(b) A part 2 program may terminate a restriction, if one of the following applies:
+(1) The patient agrees to or requests the termination in writing.
+(2) The patient orally agrees to the termination and the oral agreement is documented.
+(3) The part 2 program informs the patient that it is terminating its agreement to a restriction,
+except that such termination is:
+(i) Not effective for records restricted under paragraph (a)(6) of this section; and
+(ii) Only effective with respect to records created or received after it has so informed the
+patient.
 
 ## § 2.16(b) — Breach notification (referenced in the program-duties statement)
 
-The provisions of 45 CFR part 160 and subpart D of 45 CFR part 164 shall apply to part 2 programs
-with respect to breaches of unsecured records in the same manner as those provisions apply to a
-covered entity with respect to breaches of unsecured protected health information.
+(b) The provisions of 45 CFR part 160 and subpart D of 45 CFR part 164 shall apply to part 2
+programs with respect to breaches of unsecured records in the same manner as those provisions apply
+to a covered entity with respect to breaches of unsecured protected health information.
+
+## Applicability provisions (used by the Step 0 gate)
+
+**§ 2.11 Part 2 program** means a federally assisted program (federally assisted as defined in
+§ 2.12(b) and program as defined in this section). See § 2.12(e)(1) for examples.
+
+**§ 2.11 Program** means:
+(1) A person (other than a general medical facility) that holds itself out as providing, and
+provides, substance use disorder diagnosis, treatment, or referral for treatment; or
+(2) An identified unit within a general medical facility that holds itself out as providing, and
+provides, substance use disorder diagnosis, treatment, or referral for treatment; or
+(3) Medical personnel or other staff in a general medical facility whose primary function is the
+provision of substance use disorder diagnosis, treatment, or referral for treatment and who are
+identified as such providers.
+
+**§ 2.12(b) Federal assistance.** A program is considered to be federally assisted if:
+(1) It is conducted in whole or in part, whether directly or by contract or otherwise by any
+department or agency of the United States (but see paragraphs (c)(1) and (2) of this section
+relating to the Department of Veterans Affairs and the Uniformed Services);
+(2) It is being carried out under a license, certification, registration, or other authorization
+granted by any department or agency of the United States including but not limited to:
+(i) Participating provider in the Medicare program;
+(ii) Authorization to conduct maintenance treatment or withdrawal management; or
+(iii) Registration to dispense a substance under the Controlled Substances Act to the extent the
+controlled substance is used in the treatment of substance use disorders;
+(3) It is supported by funds provided by any department or agency of the United States by being:
+(i) A recipient of federal financial assistance in any form, including financial assistance which
+does not directly pay for the substance use disorder diagnosis, treatment, or referral for
+treatment; or
+(ii) Conducted by a state or local government unit which, through general or special revenue
+sharing or other forms of assistance, receives federal funds which could be (but are not
+necessarily) spent for the substance use disorder program; or
+(4) It is assisted by the Internal Revenue Service of the Department of the Treasury through the
+allowance of income tax deductions for contributions to the program or through the granting of tax
+exempt status to the program.
 
 ## Selected definitions (§ 2.11)
 
-**Records** means any information, whether recorded or not, created by, received, or acquired by a
-part 2 program relating to a patient (e.g., diagnosis, treatment and referral for treatment
-information, billing information, emails, voice mails, and texts), and including patient identifying
-information.
+**Intermediary** means a person, other than a part 2 program, covered entity, or business associate,
+who has received records under a general designation in a written patient consent to be disclosed
+to one or more of its member participant(s) who has a treating provider relationship with the
+patient.
 
 **Patient identifying information** means the name, address, Social Security number, fingerprints,
-photograph, or similar information by which the identity of a patient can be determined with
-reasonable accuracy either directly or by reference to other information.
+photograph, or similar information by which the identity of a patient, as defined in this section,
+can be determined with reasonable accuracy either directly or by reference to other information.
 
----
-
-## Powered by Rote
-
-This skill is part of the [Rote Compliance Skills](https://github.com/Rote-Compliance/rote-compliance-skills),
-open compliance methodology from Rote Compliance.
-
-**Want to run this at scale?** [Rote](https://rotecompliance.com) is a compliance platform that reads
-a program's public materials, checks them against the regulations, and surfaces the gaps a patient,
-an auditor, or a partner would hit — so a SUD program can find a notice gap before OCR does.
+**Records** means any information, whether recorded or not, created by, received, or acquired by a
+part 2 program relating to a patient (e.g., diagnosis, treatment and referral for treatment
+information, billing information, emails, voice mails, and texts), and including patient
+identifying information, provided, however, that information conveyed orally by a part 2 program to
+a provider who is not subject to this part for treatment purposes with the consent of the patient
+does not become a record subject to this part in the possession of the provider who is not subject
+to this part merely because that information is reduced to writing by that provider who is not
+subject to this part. Records otherwise transmitted by a part 2 program to a provider who is not
+subject to this part retain their characteristic as records in the hands of the provider who is not
+subject to this part, but may be segregated by that provider.
