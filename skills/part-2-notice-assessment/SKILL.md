@@ -84,7 +84,7 @@ maintenance treatment or withdrawal management, DEA registration to dispense a c
 used in SUD treatment, any federal financial assistance, or federal tax-exempt status all qualify —
 so nearly every SUD treatment provider meets it, but it is rarely provable from public pages alone.
 
-Reach one of three determinations and record it in `applicability.determination`:
+Reach one of four determinations and record it in `applicability.determination`:
 - **`part2_program`** — public materials show the entity holds itself out as providing SUD
   diagnosis, treatment, or referral, *and* show a §2.12(b) basis (e.g. an OTP, buprenorphine
   prescribing under DEA registration, Medicare participation, nonprofit status). Proceed.
@@ -99,6 +99,12 @@ Reach one of three determinations and record it in `applicability.determination`
   finding and stop** — do not run C1–C15. (You may note, in plain terms, whether the entity's policy
   correctly describes its own Part 2 posture: consent flow-through, redisclosure limits, breach
   notification to the program.)
+- **`undetermined`** — the materials you have do not show whether the entity provides SUD
+  diagnosis, treatment, or referral (common for general medical facilities, health centers, and
+  multi-service behavioral health organizations, where Part 2 applies only to an identified SUD
+  unit or staff). Say what would settle it (e.g. a page describing SUD services), and ask the user.
+  If a notice was provided, you may still assess it, but label every finding as conditional on
+  the entity being a part 2 program.
 
 Do not stop merely because federal assistance cannot be proven; that is what
 `presumed_part2_program` is for. Stop only when the entity is clearly not a program. Mis-scoping
@@ -270,7 +276,7 @@ The output is a map of element coverage, not a score.
   "assessment_date": "string — ISO date",
   "notice_text_obtained_by": "pasted | uploaded file | raw fetch | web-reading tool | n/a",
   "applicability": {
-    "determination": "part2_program | presumed_part2_program | not_part2_program",
+    "determination": "part2_program | presumed_part2_program | not_part2_program | undetermined",
     "is_part2_program": true,
     "basis": "string — why the subject is or is not a part 2 program (§2.11 program + §2.12(b) federal assistance); say if federal assistance is presumed rather than shown",
     "section_2_22_applies_directly": true,
