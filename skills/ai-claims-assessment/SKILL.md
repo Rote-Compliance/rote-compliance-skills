@@ -243,9 +243,12 @@ covered entity has complied with the applicable requirements of §§ 164.502(b),
 164.530(c) with respect to such otherwise permitted or required use or disclosure; (iv) Except for
 uses and disclosures prohibited under § 164.502(a)(5)(i), pursuant to and in compliance with a
 valid authorization under § 164.508; (v) Pursuant to an agreement under, or as otherwise permitted
-by, § 164.510; and (vi) As permitted by and in compliance with any of the following: (A) This
-section. (B) Section 164.512 and, where applicable, § 164.509. (C) Section 164.514(e), (f), or
-(g).
+by, § 164.510; and (vi) As permitted by and in compliance with this section, § 164.512, §
+164.514(e), (f), or (g).
+
+> (a)(1)(vi) is shown in its pre-2024 wording. *Purl v. HHS*, No. 2:24-cv-228-Z, ECF No. 110 (N.D.
+> Tex. June 18, 2025) vacated the 2024 reproductive-health amendments, including § 164.509 and
+> the "(A)–(C)" split that referenced it. The eCFR still prints the vacated wording.
 
 **(a)(3) Business associates: Permitted uses and disclosures.** A business associate may use or
 disclose protected health information only as permitted or required by its business associate
