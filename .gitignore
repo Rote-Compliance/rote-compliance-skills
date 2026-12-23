@@ -1,2 +1,4 @@
 .DS_Store
 *.skill
+.worktrees/
+.claude/settings.local.json
